@@ -15,6 +15,14 @@ describe('parseSseEvent', () => {
     expect(parseSseEvent('event:delta\ndata:为您')).toMatchObject({ type: 'message.delta', payload: { content: '为您' } })
     expect(parseSseEvent('event:delta\ndata:')).toMatchObject({ type: 'message.delta', payload: { content: '' } })
   })
+  it('preserves numeric and JSON-string delta fragments as text', () => {
+    expect(parseSseEvent('event:delta\ndata:123456')).toMatchObject({ type: 'message.delta', payload: { content: '123456' } })
+    expect(parseSseEvent('event:delta\ndata:"7890"')).toMatchObject({ type: 'message.delta', payload: { content: '7890' } })
+    expect(parseSseEvent('event:message.delta\ndata:0')).toMatchObject({ type: 'message.delta', payload: { content: '0' } })
+    expect(parseSseEvent('event:delta\ndata:{"delta":123456}')).toMatchObject({ type: 'message.delta', payload: { content: '123456' } })
+    expect(parseSseEvent('event:message\ndata:"**申请单号：**"')).toMatchObject({ type: 'message.delta', payload: { content: '**申请单号：**' } })
+    expect(parseSseEvent('event:message\ndata:{"type":"complete","conversationId":29}')).toMatchObject({ type: 'message.done', payload: { conversationId: 29 } })
+  })
   it('normalizes complete with its conversation id', () => {
     expect(parseSseEvent('event:complete\ndata:{"conversationId":28}')).toMatchObject({ type: 'message.done', payload: { conversationId: 28 } })
     expect(parseSseEvent('data:{"type":"complete","conversationId":29}')).toMatchObject({ type: 'message.done', payload: { conversationId: 29 } })

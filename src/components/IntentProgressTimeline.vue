@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
+import { computed, ref } from 'vue'
 import { ArrowDown, Check, Loading, Warning } from '@element-plus/icons-vue'
 import type { IntentEvent, IntentProgressPayload } from '@/types/conversation'
 
@@ -52,10 +52,6 @@ const steps = computed(() => {
 const hasEnded = computed(() => props.events?.some((event) => event.type === 'intent_end') ?? false)
 const isFailed = computed(() => steps.value.some((step) => ['failed', 'error'].includes(step.status)))
 const isFinished = computed(() => hasEnded.value || isFailed.value || steps.value.some((step) => step.stage === 'recognition_result' && !['started', 'running', 'in_progress'].includes(step.status)))
-
-watch(hasEnded, (ended) => {
-  if (ended) collapsed.value = true
-}, { immediate: true })
 
 function toggleCollapsed() { collapsed.value = !collapsed.value }
 

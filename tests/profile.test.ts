@@ -25,6 +25,7 @@ const existing: UserProfile = {
 }
 const empty: UserProfile = { account: { ...account, nickName: null, avatar: null }, profileExists: false, profile: null }
 const stubs = {
+  'el-icon': { template: '<span class="el-icon"><slot /></span>' },
   'el-button': { props: ['disabled', 'loading', 'nativeType'], template: '<button :type="nativeType || \'button\'" :disabled="disabled || loading"><slot /></button>' },
 }
 const wrappers: ReturnType<typeof mount>[] = []

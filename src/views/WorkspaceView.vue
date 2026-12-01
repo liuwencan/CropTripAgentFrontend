@@ -89,23 +89,23 @@ async function pauseGeneration() {
       <MessageComposer ref="composer" :key="conversations.activeId ?? 'new'" :sending="conversations.sending" :interrupting="conversations.interrupting" @send="send" @stop="pauseGeneration" />
       <div v-if="!hasMessages" class="starter-list" aria-label="常用差旅需求"><button v-for="item in starters" :key="item.label" @click="starter(item.text)"><el-icon><component :is="item.icon" /></el-icon>{{ item.label }}</button></div>
     </div>
-    <footer v-if="!hasMessages" class="workspace-footer"></footer>
+    <footer class="workspace-footer"><el-icon><DocumentChecked /></el-icon>已严格遵循企业差旅合规与敏感数据保护准则</footer>
   </div>
 </template>
 
 <style scoped>
-.workspace { display: flex; min-width: 0; min-height: 0; flex-direction: column; }
+.workspace { display: flex; min-width: 0; min-height: 0; flex-direction: column; background: #f8faff; }
 .message-scroll { flex: 1; min-height: 0; overflow-x: hidden; overflow-y: auto; padding: 24px 36px 12px; overscroll-behavior: contain; scrollbar-gutter: stable; -webkit-overflow-scrolling: touch; }
-.message-thread { max-width: 800px; margin: 0 auto; }
+.message-thread { width: min(100%, 930px); margin: 0 auto; }
 .welcome { width: 100%; max-width: 800px; margin: 0 auto; padding: 16px 0 32px; text-align: center; }
 .welcome-brand { display: flex; align-items: center; justify-content: center; gap: 10px; margin-bottom: 24px; color: var(--text); font-size: 17px; font-weight: 500; }
 .welcome h1 { margin: 0 0 14px; color: var(--text); font-size: clamp(24px, 2.3vw, 30px); font-weight: 550; letter-spacing: -.03em; line-height: 1.5; }
 .welcome p { margin: 0; color: var(--text-muted); font-size: 14px; line-height: 1.9; }
-.composer-dock { width: 100%; max-width: 872px; flex-shrink: 0; margin: 0 auto; padding: 8px 36px 0; }
+.composer-dock { width: 100%; max-width: 980px; flex-shrink: 0; margin: 0 auto; padding: 8px 36px 0; }
 .starter-list { display: flex; justify-content: center; flex-wrap: wrap; gap: 10px; margin-top: 22px; }
 .starter-list button { display: flex; align-items: center; gap: 8px; padding: 9px 15px; border: 1px solid var(--line); border-radius: 7px; background: white; color: #596477; font-size: 12px; cursor: pointer; }
 .starter-list button .el-icon { color: #7d8ca5; font-size: 15px; }.starter-list button:hover { color: var(--accent); border-color: #b7c7eb; background: #fafbfe; }
-.conversation-disclaimer, .workspace-footer { margin: 12px 0 13px; color: #818a99; font-size: 11px; line-height: 1.7; text-align: center; }
+.conversation-disclaimer, .workspace-footer { display: flex; align-items: center; justify-content: center; gap: 6px; margin: 12px 0 13px; color: #7d8799; font-size: 11px; line-height: 1.7; text-align: center; }
 .is-empty .message-scroll { display: flex; flex: 1; align-items: flex-end; justify-content: center; }
 .is-empty .composer-dock { flex: 0 0 auto; padding-top: 0; }
 .workspace-footer { flex-shrink: 0; padding: 0 20px; margin-bottom: 18px; }

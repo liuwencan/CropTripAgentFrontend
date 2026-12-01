@@ -16,13 +16,11 @@
   },
   "dependencies": {
     "@element-plus/icons-vue": "^2.3.1",
+    "cherry-markdown": "^0.11.14",
     "element-plus": "^2.9.11",
-    "katex": "^0.16.47",
-    "mermaid": "^11.17.2",
     "pinia": "^3.0.3",
     "vue": "^3.5.22",
-    "vue-router": "^4.5.1",
-    "x-markdown-vue": "^0.0.204"
+    "vue-router": "^4.5.1"
   },
   "devDependencies": {
     "@vitejs/plugin-vue": "^6.0.1",

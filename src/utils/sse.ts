@@ -2,6 +2,7 @@ import type { AgentPlan, AskUserPrompt, BookingResult, IntentProgressPayload, Pl
 
 function extractDelta(value: unknown): string | undefined {
   if (typeof value === 'string') return value
+  if (typeof value === 'number' && Number.isFinite(value)) return String(value)
   if (!value || typeof value !== 'object' || Array.isArray(value)) return undefined
   const record = value as Record<string, unknown>
   for (const key of ['delta', 'content', 'text']) {
@@ -31,7 +32,9 @@ function parseObject(value: unknown): Record<string, unknown> | undefined {
 }
 
 export function parseSseEvent(raw: string, fallbackSequence = 0): StreamEvent | null {
-  const eventName = raw.match(/^event:\s*(.+)$/m)?.[1]?.trim()
+  const eventName = raw.match(/^event:\s*(.+)$/m)?.[1]?.trim().toLowerCase()
+  const isDeltaEvent = eventName === 'delta' || eventName === 'message.delta'
+  const isMessageEvent = eventName === 'message'
   const dataLines = raw
     .split(/\r?\n/)
     .filter((line) => line.startsWith('data:'))
@@ -52,7 +55,7 @@ export function parseSseEvent(raw: string, fallbackSequence = 0): StreamEvent | 
   try {
     parsed = JSON.parse(data) as unknown
   } catch {
-    if (eventName === 'delta') {
+    if (isDeltaEvent || isMessageEvent) {
       return { version: 1, type: 'message.delta', sequence: fallbackSequence, payload: { content: data } }
     }
     return null
@@ -61,7 +64,13 @@ export function parseSseEvent(raw: string, fallbackSequence = 0): StreamEvent | 
     if (eventName === 'intent_start' || eventName === 'intent_end') {
       return { version: 1, type: eventName, sequence, payload: { traceId: parsed } }
     }
+    if (isDeltaEvent || isMessageEvent) {
+      return { version: 1, type: 'message.delta', sequence: fallbackSequence, payload: { content: parsed } }
+    }
     try { parsed = JSON.parse(parsed) as unknown } catch { return null }
+  }
+  if ((isDeltaEvent || isMessageEvent) && (!parsed || typeof parsed !== 'object')) {
+    return { version: 1, type: 'message.delta', sequence: fallbackSequence, payload: { content: data } }
   }
   if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return null
   const payload = parsed as Record<string, unknown>
@@ -109,13 +118,17 @@ export function parseSseEvent(raw: string, fallbackSequence = 0): StreamEvent | 
     const deltaContent = [payload.delta, payload.content, payload.text, payload.payload, payload.data]
       .map(extractDelta)
       .find((content) => content !== undefined)
-    if ((eventName === 'delta' || payload.type === 'delta' || payload.type === 'message.delta') && deltaContent !== undefined) {
+    const isMessageDelta = isMessageEvent && (!payload.type || payload.type === 'delta' || payload.type === 'message.delta')
+    if ((isDeltaEvent || isMessageDelta || payload.type === 'delta' || payload.type === 'message.delta') && deltaContent !== undefined) {
       return {
         version: 1,
         type: 'message.delta',
         sequence: typeof payload.sequence === 'number' ? payload.sequence : fallbackSequence,
         payload: { content: deltaContent },
       }
+    }
+    if (isDeltaEvent) {
+      return { version: 1, type: 'message.delta', sequence: fallbackSequence, payload: { content: data } }
     }
     if (eventName === 'complete' || payload.type === 'complete') {
       return { version: 1, type: 'message.done', sequence: typeof payload.sequence === 'number' ? payload.sequence : fallbackSequence, payload }

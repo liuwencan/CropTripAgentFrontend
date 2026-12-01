@@ -76,12 +76,12 @@ async function copy() {
 </template>
 
 <style scoped>
-.message-row { display: flex; width: 100%; flex-direction: column; align-items: flex-start; margin: 0 0 32px; }
-.assistant-identity { display: flex; align-items: center; gap: 9px; margin-bottom: 14px; }
+.message-row { display: flex; width: 100%; flex-direction: column; align-items: flex-start; margin: 0 0 28px; }
+.assistant-identity { display: flex; align-items: center; gap: 9px; margin-bottom: 10px; }
 .assistant-identity :deep(.travel-mark) { width: 25px; height: 25px; }
 .assistant-identity strong { color: var(--text); font-size: 13px; font-weight: 600; }
 .stream-status { color: var(--text-muted); font-size: 11px; }
-.message-content { width: min(100%, 800px); min-width: 0; }
+.message-content { width: min(100%, 930px); min-width: 0; }
 .assistant-progress { --progress-connector-height: 22px; width: 100%; }
 .progress-connector { display: block; height: var(--progress-connector-height); }
 .message-bubble { padding: 0; }
@@ -105,7 +105,7 @@ async function copy() {
 .recommended-question:hover { border-color: #9eb4e4; background: #f7f9fe; }
 .is-user { flex-direction: row; align-items: flex-start; justify-content: flex-end; padding-left: 0; gap: 9px; }
 .is-user .message-content { width: auto; max-width: min(calc(100% - 41px), 620px); }
-.is-user .message-bubble { padding: 12px 18px; border-radius: 12px; background: #f1f3f7; color: #354156; }
+.is-user .message-bubble { padding: 12px 16px; border: 1px solid #e9edf6; border-radius: 14px 4px 14px 14px; background: #fff; color: #233b62; box-shadow: 0 2px 7px #1e3a6b08; }
 .message-user-avatar { margin-top: 2px; }
 .message-error { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-top: 10px; color: #a14b48; font-size: 12px; }
 .message-tools { display: flex; align-items: center; gap: 9px; margin: 10px 0 0 -6px; color: #9199a7; }
@@ -113,4 +113,15 @@ async function copy() {
 .message-tools > span { display: flex; align-items: center; gap: 4px; font-size: 10px; }
 .message-time { display: block; margin-top: 8px; color: #9199a7; text-align: right; font-size: 10px; }
 @media (max-width: 720px) { .message-row { margin-bottom: 25px; }.is-user { padding-left: 0; }.is-user .message-content { max-width: calc(100% - 41px); } }
+.message-row:not(.is-user) .assistant-progress :deep(.intent-progress) { margin: 0; padding: 14px 15px 15px; border: 1px solid #dce7ff; border-radius: 15px; background: #fff; box-shadow: 0 2px 8px #34599a08; }
+.message-row:not(.is-user) .assistant-progress :deep(.intent-heading) { margin: 0 0 12px; padding: 0 0 10px; border-bottom: 1px solid #e7edfa; }
+.message-row:not(.is-user) .assistant-progress :deep(.intent-progress.is-collapsed .intent-heading) { margin-bottom: 0; padding-bottom: 0; border-bottom: 0; }
+.message-row:not(.is-user) .assistant-progress :deep(.intent-progress.has-tool-connector::after) { display: none; }
+.message-row:not(.is-user) .assistant-progress :deep(.agent-progress) { margin: 8px 0 20px; padding: 14px 15px; border: 1px solid #dce7ff; border-radius: 15px; background: #fff; box-shadow: 0 2px 8px #34599a08; }
+.message-row:not(.is-user) .assistant-progress :deep(.timeline-heading) { margin: 0 0 12px; padding: 0 0 10px; border-bottom: 1px solid #e7edfa; }
+.message-row:not(.is-user) .assistant-progress :deep(.agent-activity) { border: 1px solid #e1e9f8; border-left: 1px solid #e1e9f8; border-radius: 9px; background: #fbfcff; }
+.message-row:not(.is-user) .assistant-progress :deep(.agent-step::before) { background: #e0e8f7; }
+.message-row:not(.is-user) .assistant-progress :deep(.tool-input pre),
+.message-row:not(.is-user) .assistant-progress :deep(.tool-output pre) { max-height: 220px; overflow: auto; padding: 10px; border: 1px solid #e4ebf8; border-radius: 7px; background: #f6f8fd; color: #3e516f; }
+@media (max-width: 720px) { .message-row:not(.is-user) .assistant-progress :deep(.intent-progress), .message-row:not(.is-user) .assistant-progress :deep(.agent-progress) { padding: 12px; border-radius: 12px; } }
 </style>

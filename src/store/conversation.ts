@@ -195,7 +195,7 @@ export const useConversationStore = defineStore('conversation', () => {
         }
         if (event.type === 'workflow.update' || event.type === 'action.confirmation_required') workflowEvents.value.push(event)
         if (event.type === 'message.delta') {
-          if (event.sequence <= (assistant.sequence ?? -1)) continue
+          // Delta events are fragments, so equal/reused sequence values must not discard text.
           assistant.sequence = event.sequence
           assistant.content += event.payload.content
         } else if (event.type === 'error') {

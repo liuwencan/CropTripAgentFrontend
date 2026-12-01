@@ -11,16 +11,17 @@ describe('MarkdownContent', () => {
     expect(wrapper.find('h1').text()).toBe('标题')
     expect(wrapper.find('table').exists()).toBe(true)
     expect(wrapper.find('script').exists()).toBe(false)
-    expect(wrapper.find('a').attributes('href')).toBe('https://example.com')
+    expect(wrapper.find('a[href="https://example.com"]').exists()).toBe(true)
     const unsafe = mount(MarkdownContent, { props: { source: '<script>alert(1)</script>[危险](javascript:alert(1))' } })
     expect(unsafe.find('script').exists()).toBe(false)
     expect(unsafe.find('a').exists()).toBe(false)
+    expect(unsafe.text()).toContain('<script>alert(1)</script>')
   })
 
   it('updates rendered markdown as streamed content changes', async () => {
     const wrapper = mount(MarkdownContent, { props: { source: '部分内容' } })
 
-    expect(wrapper.find('.x-md-renderer').exists()).toBe(true)
+    expect(wrapper.find('.cherry-markdown').exists()).toBe(true)
     await wrapper.setProps({ source: '## 完整内容' })
     expect(wrapper.find('h2').text()).toBe('完整内容')
   })
@@ -29,12 +30,12 @@ describe('MarkdownContent', () => {
     const html = '<!doctype html><html><head><style>body{color:red}</style></head><body><h1>上海行程</h1></body></html>'
     const wrapper = mount(MarkdownContent, { props: { source: '已为你整理行程。', planHtml: { type: 'plan_html', html, title: '上海出差方案' } } })
     const iframe = wrapper.get('.markdown-plan-html')
-    expect(wrapper.find('.x-md-renderer').exists()).toBe(true)
+    expect(wrapper.find('.cherry-markdown').exists()).toBe(true)
     expect(iframe.attributes('srcdoc')).toBe(html)
     expect(iframe.attributes('sandbox')).toBe('allow-same-origin')
     expect(iframe.attributes('scrolling')).toBe('no')
     expect(wrapper.find('.plan-html-frame').exists()).toBe(false)
-    expect(wrapper.findAll('.x-md-renderer, .markdown-plan-html').map((node) => node.element.tagName)).toEqual(['DIV', 'IFRAME'])
+    expect(wrapper.findAll('.markdown-body, .markdown-plan-html').map((node) => node.element.tagName)).toEqual(['DIV', 'IFRAME'])
   })
 
   it('preserves all digits in long table values while streamed content updates', async () => {
@@ -47,13 +48,13 @@ describe('MarkdownContent', () => {
       '| 2 | 0adbbf911fed4b9a11acffa | 参加会议 | 深圳 | 上海 | 已取消 |',
     ].join('\n')
     const wrapper = mount(MarkdownContent, { props: { source: '', isStreaming: true } })
-    expect(wrapper.findComponent({ name: 'MarkdownRenderer' }).props('enableAnimate')).toBe(true)
+    expect(wrapper.get('.markdown-content').attributes('aria-busy')).toBe('true')
 
     for (let offset = 0; offset < completeMarkdown.length; offset += 24) {
       await wrapper.setProps({ source: completeMarkdown.slice(0, offset + 24) })
     }
     await wrapper.setProps({ isStreaming: false })
-    expect(wrapper.findComponent({ name: 'MarkdownRenderer' }).props('enableAnimate')).toBe(false)
+    expect(wrapper.get('.markdown-content').attributes('aria-busy')).toBe('false')
     expect(wrapper.find('table').exists()).toBe(true)
     expect(wrapper.findAll('tbody tr')).toHaveLength(2)
     expect(wrapper.findAll('tbody td').map((cell) => cell.text())).toEqual([

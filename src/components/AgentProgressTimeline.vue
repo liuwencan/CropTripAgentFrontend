@@ -1,14 +1,10 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
+import { computed, ref } from 'vue'
 import { ArrowDown, Check, Clock, Close, Loading, Warning } from '@element-plus/icons-vue'
 import type { AgentOutput, AssistantMessageStatus, ToolCall, ToolCallStatus } from '@/types/conversation'
 
 const props = defineProps<{ tools?: ToolCall[]; outputs?: AgentOutput[]; status?: AssistantMessageStatus }>()
 const collapsed = ref(false)
-
-watch(() => props.status, (status) => {
-  if (status === 'completed' || status === 'failed' || status === 'cancelled') collapsed.value = true
-}, { immediate: true })
 
 const agentNames: Record<string, string> = {
   MasterAgent: '主智能体',
@@ -111,8 +107,8 @@ function duration(tool: ToolCall): string {
             <time v-if="formatTime(tool.timestamp)" :datetime="dateTime(tool.timestamp)">{{ formatTime(tool.timestamp) }}<template v-if="tool.completedAt !== undefined"> - {{ formatTime(tool.completedAt) }}</template></time>
             <span v-if="duration(tool)">耗时 {{ duration(tool) }}</span>
           </div>
-          <details v-if="tool.input !== undefined && tool.input !== null" class="tool-input"><summary>调用参数</summary><pre>{{ formatValue(tool.input) }}</pre></details>
-          <details v-if="tool.result !== undefined" class="tool-output"><summary>执行结果</summary><pre>{{ formatValue(tool.result) }}</pre></details>
+          <details v-if="tool.input !== undefined && tool.input !== null" class="tool-input" open><summary>调用参数</summary><pre>{{ formatValue(tool.input) }}</pre></details>
+          <details v-if="tool.result !== undefined" class="tool-output" open><summary>执行结果</summary><pre>{{ formatValue(tool.result) }}</pre></details>
           <p v-else class="result-placeholder">{{ tool.status === 'running' ? '等待工具返回结果' : tool.status === 'suspended' ? '等待补充信息或外部处理后继续' : tool.status === 'failed' ? '执行失败，未返回结果' : tool.status === 'cancelled' ? '已停止，未返回结果' : tool.status === 'interrupted' ? '响应已结束，未收到工具结果' : '无文本输出' }}</p>
         </div>
       </li>

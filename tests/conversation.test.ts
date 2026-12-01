@@ -350,6 +350,16 @@ describe('conversation store', () => {
     await store.send('查询差旅申请')
     expect(store.messages.at(-1)?.content).toBe(first + second)
   })
+  it('appends every text fragment even when the backend reuses a sequence number', async () => {
+    vi.spyOn(conversationApi, 'stream').mockImplementation(async function* (): AsyncGenerator<StreamEvent> {
+      yield { version: 1, type: 'message.delta', sequence: 4, payload: { content: '申请单号：123' } }
+      yield { version: 1, type: 'message.delta', sequence: 4, payload: { content: '456789' } }
+      yield { version: 1, type: 'done', sequence: 5 }
+    })
+    const store = useConversationStore()
+    await store.send('查询差旅申请')
+    expect(store.messages.at(-1)?.content).toBe('申请单号：123456789')
+  })
   it('clears workflow events on switching and creating conversations', async () => {
     const store = useConversationStore()
     vi.spyOn(conversationApi, 'messages').mockResolvedValue([])

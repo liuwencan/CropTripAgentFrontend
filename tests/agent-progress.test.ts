@@ -143,7 +143,7 @@ describe('tool timeline presentation', () => {
     expect(wrapper.text()).not.toContain('先分析需求')
   })
 
-  it('toggles the whole timeline and auto-collapses when execution ends', async () => {
+  it('keeps execution details open when execution ends and allows manual collapse', async () => {
     const wrapper = mount(AgentProgressTimeline, { props: { status: 'streaming', tools: [tool()] }, global: { stubs } })
     const toggle = wrapper.get('.timeline-toggle')
     expect(toggle.attributes('aria-expanded')).toBe('true')
@@ -156,11 +156,11 @@ describe('tool timeline presentation', () => {
     await toggle.trigger('click')
     expect(toggle.attributes('aria-expanded')).toBe('true')
     await wrapper.setProps({ status: 'completed' })
-    expect(toggle.attributes('aria-expanded')).toBe('false')
-    expect(wrapper.find('.agent-timeline').exists()).toBe(false)
+    expect(toggle.attributes('aria-expanded')).toBe('true')
+    expect(wrapper.find('.agent-timeline').exists()).toBe(true)
 
     await toggle.trigger('click')
-    expect(toggle.attributes('aria-expanded')).toBe('true')
+    expect(toggle.attributes('aria-expanded')).toBe('false')
   })
 
   it('colors the execution marker red while running and green when complete', async () => {
@@ -186,10 +186,10 @@ describe('tool timeline presentation', () => {
     expect(wrapper.get('.tool-input summary').text()).toBe('调用参数')
     expect(wrapper.get('.tool-input pre').text()).toContain('"scope": "current"')
     expect(wrapper.get('.tool-output summary').text()).toBe('执行结果')
-    expect(wrapper.get('.tool-output').attributes('open')).toBeUndefined()
+    expect(wrapper.get('.tool-output').attributes('open')).toBeDefined()
     expect(wrapper.get('.tool-output pre').text()).toBe('用户信息已返回')
     await wrapper.get('.tool-output summary').trigger('click')
-    expect(wrapper.get('.tool-output').attributes('open')).toBeDefined()
+    expect(wrapper.get('.tool-output').attributes('open')).toBeUndefined()
     await wrapper.setProps({ tools: [tool({ status: 'suspended' })] })
     expect(wrapper.text()).toContain('已挂起')
     expect(wrapper.text()).not.toContain('执行完成')
@@ -209,9 +209,11 @@ describe('tool timeline presentation', () => {
 
   it('renders tool output as plain text and keeps the final assistant answer after the timeline', async () => {
     const wrapper = mount(ConversationMessage, { props: { message: { id: 1, conversationId: 25, role: 'assistant', content: '最终回复', status: 'completed', toolCalls: [tool({ result: '<script>alert(1)</script>' })] } }, global: { stubs } })
+    expect(wrapper.get('.timeline-toggle').attributes('aria-expanded')).toBe('true')
+    expect(wrapper.get('.tool-output pre').text()).toBe('<script>alert(1)</script>')
+    await wrapper.get('.timeline-toggle').trigger('click')
     expect(wrapper.get('.timeline-toggle').attributes('aria-expanded')).toBe('false')
     await wrapper.get('.timeline-toggle').trigger('click')
-    expect(wrapper.get('.tool-output pre').text()).toBe('<script>alert(1)</script>')
     expect(wrapper.find('script').exists()).toBe(false)
     expect(wrapper.get('.assistant-progress').find('.agent-progress').exists()).toBe(true)
     expect(wrapper.get('.message-bubble').text()).toBe('最终回复')
@@ -267,22 +269,22 @@ describe('intent recognition timeline presentation', () => {
     ] }).then(() => expect(wrapper.get('.intent-pulse').classes()).toContain('is-done'))
   })
 
-  it('auto-collapses after intent_end and allows manual expansion', async () => {
+  it('keeps intent details open after intent_end and allows manual collapse', async () => {
     const wrapper = mount(IntentProgressTimeline, { props: { events: [
       { version: 1, type: 'intent_start', sequence: 0, payload: { traceId: 'trace-1' } },
       { version: 1, type: 'intent_progress', sequence: 1, payload: { traceId: 'trace-1', stage: 'structure_analysis', status: 'completed', message: '结构分析完成' } },
       { version: 1, type: 'intent_end', sequence: 2, payload: { traceId: 'trace-1' } },
     ] }, global: { stubs } })
 
-    expect(wrapper.get('.intent-toggle').attributes('aria-expanded')).toBe('false')
-    expect(wrapper.find('.intent-steps').exists()).toBe(false)
-
-    await wrapper.get('.intent-toggle').trigger('click')
     expect(wrapper.get('.intent-toggle').attributes('aria-expanded')).toBe('true')
     expect(wrapper.find('.intent-steps').exists()).toBe(true)
 
     await wrapper.get('.intent-toggle').trigger('click')
     expect(wrapper.get('.intent-toggle').attributes('aria-expanded')).toBe('false')
     expect(wrapper.find('.intent-steps').exists()).toBe(false)
+
+    await wrapper.get('.intent-toggle').trigger('click')
+    expect(wrapper.get('.intent-toggle').attributes('aria-expanded')).toBe('true')
+    expect(wrapper.find('.intent-steps').exists()).toBe(true)
   })
 })

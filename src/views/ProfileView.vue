@@ -2,7 +2,7 @@
 import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref } from 'vue'
 import { onBeforeRouteLeave } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
-import { CircleCheck } from '@element-plus/icons-vue'
+import { ArrowRight, Calendar, CircleCheck, Lock, Setting, User } from '@element-plus/icons-vue'
 import PageShell from '@/components/PageShell.vue'
 import UserAvatar from '@/components/UserAvatar.vue'
 import { profileApi } from '@/api/profileApi'
@@ -28,6 +28,12 @@ const patch = computed(() => profilePatch(draft, saved.value, options.value.edit
 const dirty = computed(() => Object.keys(patch.value).length > 0)
 const hasSavedValues = computed(() => current.value?.profileExists || Boolean(current.value?.account.nickName || current.value?.account.avatar))
 const displayName = computed(() => current.value?.account.nickName || current.value?.account.username || '用户')
+const completionRate = computed(() => {
+  const fields = options.value.editableFields
+  if (!fields.length) return 0
+  const completed = fields.filter((key) => String(saved.value[key] ?? '').trim()).length
+  return Math.round(completed / fields.length * 100)
+})
 const sections = computed(() => profileSections.map((section) => ({
   ...section, fields: section.fields.filter((field) => options.value.editableFields.includes(field.key)),
 })).filter((section) => section.fields.length))
@@ -124,20 +130,20 @@ onBeforeUnmount(() => window.removeEventListener('beforeunload', beforeUnload))
 
 <template>
   <PageShell class="profile-page" title="个人资料" description="完善个人信息，让每一次差旅安排更顺畅。所有资料均为选填。">
-    <template #actions><el-button :disabled="busy" @click="reload">重新读取</el-button></template>
     <div v-if="loading" class="profile-state" role="status">正在加载个人资料…</div>
     <div v-else-if="loadError" class="profile-state" role="alert"><span>{{ loadError }}</span><el-button type="primary" plain @click="load">重新加载</el-button></div>
     <template v-else-if="current">
+      <div class="profile-toolbar"><nav class="profile-breadcrumb" aria-label="当前位置"><span>个人与偏好</span><el-icon><ArrowRight /></el-icon><strong>个人资料</strong></nav><el-button size="small" :disabled="busy" @click="reload">重新读取</el-button></div>
       <section class="profile-account" aria-label="当前账号">
-        <UserAvatar :src="current.account.avatar" :name="displayName" :size="56" />
-        <div class="account-summary"><h2>{{ displayName }}</h2><p>账号：{{ current.account.username }}</p></div>
-        <span class="account-role">{{ current.account.role.toUpperCase() === 'ADMIN' ? '管理员' : '企业员工' }}</span>
+        <div class="profile-avatar-wrap"><UserAvatar :src="current.account.avatar" :name="displayName" :size="76" /><span class="avatar-verified"><el-icon><Setting /></el-icon></span></div>
+        <div class="account-summary"><div class="account-name-row"><h2>{{ displayName }}</h2><span class="account-role">{{ current.account.role.toUpperCase() === 'ADMIN' ? '企业超级管理员' : '企业员工' }}</span><span class="account-uid">UID: {{ current.account.id }}</span></div><div class="account-meta"><span>账号：{{ current.account.username }}</span><span v-if="current.profile?.baseCity">常驻城市：{{ current.profile.baseCity }}</span><span>企业差旅账号</span></div></div>
+        <div class="profile-completion"><div class="completion-ring" :style="{ '--completion': `${completionRate}%` }"><strong>{{ completionRate }}%</strong></div><div><strong>{{ current.profileExists ? '资料已建立' : '完善个人资料' }}</strong><p>{{ current.profileExists ? '资料可用于企业差旅服务' : '添加常用信息，便于后续出行安排' }}</p></div></div>
       </section>
       <p v-if="!current.profileExists" class="profile-note">还没有个人档案，填写任意一项资料并保存即可建立。</p>
       <form ref="formElement" class="profile-form" novalidate @submit.prevent="save">
         <fieldset :disabled="busy">
           <section v-for="section in sections" :key="section.title" class="profile-section" :aria-label="section.title">
-            <div class="section-intro"><h2>{{ section.title }}</h2><p>{{ section.description }}</p></div>
+            <div class="section-intro"><div class="section-kicker"><el-icon><User v-if="section.title === '账号展示'" /><Lock v-else-if="section.title === '个人信息'" /><Calendar v-else /></el-icon><span>{{ section.title === '账号展示' ? '身份呈现' : section.title === '个人信息' ? '资质与核验' : '差旅偏好信息' }}</span></div><h2>{{ section.title === '账号展示' ? '账号展示信息' : section.title === '个人信息' ? '实名身份与联系方式' : '差旅信息' }}</h2><p>{{ section.description }}</p><div v-if="section.title === '个人信息'" class="privacy-note"><el-icon><Lock /></el-icon><span>证件信息将加密保存，仅用于身份核验与差旅预订。</span></div></div>
             <div class="profile-fields">
               <div v-for="field in section.fields" :key="field.key" class="profile-field">
                 <label :for="`profile-${field.key}`">{{ field.label }}</label>
@@ -165,21 +171,43 @@ onBeforeUnmount(() => window.removeEventListener('beforeunload', beforeUnload))
 </template>
 
 <style scoped>
-.profile-page { max-width: 1120px; }
+.profile-page { max-width: 1200px; padding-top: 24px; }
+.profile-page :deep(.page-title) { display: none; }
+.profile-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 14px; margin-bottom: 18px; }
 .profile-state { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 16px; min-height: 220px; color: var(--text-muted); font-size: 14px; }
-.profile-account { display: flex; align-items: center; gap: 16px; padding: 22px 0 28px; border-bottom: 1px solid var(--line); }
+.profile-breadcrumb { display: flex; align-items: center; gap: 10px; margin: 0; color: #7a879d; font-size: 12px; }
+.profile-breadcrumb .el-icon { color: #a2aec1; font-size: 11px; }
+.profile-breadcrumb strong { color: #1d5aca; font-weight: 600; }
+.profile-account { display: flex; align-items: center; gap: 20px; min-height: 138px; padding: 22px 24px; border: 1px solid #edf1f7; border-radius: 12px; background: linear-gradient(110deg, #fff 58%, #f3f7ff 100%); box-shadow: 0 2px 8px #18386e06; }
+.profile-avatar-wrap { position: relative; flex: 0 0 76px; }
+.profile-avatar-wrap :deep(.user-avatar) { width: 76px !important; height: 76px !important; border: 0; background: #1763e6; color: #fff; font-size: 24px; box-shadow: 0 3px 8px #1655c638; }
+.avatar-verified { position: absolute; right: -1px; bottom: -1px; display: grid; width: 22px; height: 22px; place-items: center; border: 2px solid #fff; border-radius: 50%; background: #075bdc; color: #fff; font-size: 11px; }
 .account-summary { min-width: 0; flex: 1; }
-.account-summary h2 { margin: 0 0 7px; overflow-wrap: anywhere; font-size: 18px; font-weight: 550; }
-.account-summary p { margin: 0; overflow-wrap: anywhere; color: var(--text-muted); font-size: 12px; }
-.account-role { flex-shrink: 0; padding: 5px 10px; border-radius: 4px; background: var(--accent-soft); color: var(--accent); font-size: 12px; }
+.account-name-row { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+.account-summary h2 { margin: 0 4px 0 0; overflow-wrap: anywhere; color: #132948; font-size: 20px; font-weight: 650; }
+.account-meta { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; margin-top: 10px; color: #70809b; font-size: 12px; }
+.account-meta span + span::before { padding-right: 12px; color: #bdc6d3; content: '·'; }
+.account-role, .account-uid { flex-shrink: 0; padding: 4px 8px; border-radius: 4px; background: #eaf1ff; color: #1554bc; font-size: 11px; }
+.account-uid { background: #eff3fa; color: #556782; }
+.profile-completion { display: flex; align-items: center; gap: 13px; min-width: 290px; padding: 12px 16px; border-radius: 10px; background: #f1f5ff; }
+.profile-completion > div:last-child { min-width: 0; }
+.profile-completion strong { color: #183358; font-size: 12px; font-weight: 600; }
+.profile-completion p { margin: 5px 0 0; color: #73829a; font-size: 11px; line-height: 1.6; }
+.completion-ring { position: relative; display: grid; width: 54px; height: 54px; flex: 0 0 54px; place-items: center; border-radius: 50%; background: conic-gradient(#0b5bdc var(--completion), #d6e1f5 0); }
+.completion-ring::before { position: absolute; width: 42px; height: 42px; border-radius: 50%; background: #f1f5ff; content: ''; }
+.completion-ring strong { position: relative; z-index: 1; color: #183358; font-size: 14px; }
 .profile-form fieldset { min-width: 0; margin: 0; padding: 0; border: 0; }
-.profile-section { display: grid; grid-template-columns: 190px minmax(0, 1fr); gap: 36px; padding: 30px 0; border-bottom: 1px solid var(--line); }
+.profile-section { display: grid; grid-template-columns: 300px minmax(0, 1fr); gap: 32px; margin-top: 18px; padding: 26px 24px; border: 1px solid #edf1f7; border-radius: 12px; background: #fff; box-shadow: 0 2px 8px #18386e05; }
 .section-intro h2, .profile-clear h2 { margin: 0 0 9px; font-size: 14px; font-weight: 550; }
 .section-intro p, .profile-clear p { margin: 0; color: var(--text-muted); font-size: 12px; line-height: 1.8; }
+.section-kicker { display: flex; align-items: center; gap: 7px; margin-bottom: 13px; color: #155bd2; font-size: 11px; font-weight: 600; }
+.section-kicker .el-icon { font-size: 14px; }
+.privacy-note { display: flex; gap: 8px; margin-top: 16px; padding: 11px; border-radius: 7px; background: #f0f5ff; color: #506b98; font-size: 11px; line-height: 1.7; }
+.privacy-note .el-icon { flex: 0 0 auto; margin-top: 2px; color: #1764de; }
 .profile-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px 22px; align-items: start; }
 .profile-field { min-width: 0; }
 .profile-field label { display: block; margin-bottom: 9px; color: #4c586c; font-size: 13px; }
-.profile-field input, .profile-field select { width: 100%; min-width: 0; height: 38px; padding: 0 11px; border: 1px solid var(--el-border-color); border-radius: 6px; background: var(--surface); color: var(--text); font: inherit; font-size: 13px; }
+.profile-field input, .profile-field select { width: 100%; min-width: 0; height: 40px; padding: 0 11px; border: 1px solid transparent; border-radius: 7px; background: #f4f7fd; color: #1d3458; font: inherit; font-size: 13px; }
 .profile-field input::placeholder { color: #8a93a3; }
 .profile-field input:hover, .profile-field select:hover { border-color: #b6c0d0; }
 .profile-field [aria-invalid="true"] { border-color: var(--el-color-danger); }
@@ -188,12 +216,12 @@ onBeforeUnmount(() => window.removeEventListener('beforeunload', beforeUnload))
 .field-hint, .profile-note { color: var(--text-muted); }
 .field-error, .save-error { color: var(--el-color-danger); }
 .profile-note, .save-error { margin: 18px 0; font-size: 12px; line-height: 1.8; }
-.profile-save-bar { position: sticky; bottom: 0; z-index: 1; display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 16px 0; background: var(--surface); border-top: 1px solid var(--line); }
+.profile-save-bar { position: sticky; bottom: 0; z-index: 1; display: flex; align-items: center; justify-content: space-between; gap: 16px; margin: 16px -18px -8px; padding: 12px 18px; background: #ffffffed; border-top: 1px solid #e7ebf2; box-shadow: 0 -6px 20px #273c660c; backdrop-filter: blur(8px); }
 .profile-save-bar > span { color: var(--text-muted); font-size: 12px; }
 .profile-save-bar > div { display: flex; gap: 10px; }
 .profile-save-bar :deep(.el-button + .el-button) { margin-left: 0; }
 .profile-clear { display: flex; align-items: center; justify-content: space-between; gap: 24px; margin-top: 28px; padding-top: 24px; border-top: 1px solid var(--line); }
-@media (max-width: 1050px) { .profile-section { grid-template-columns: 150px minmax(0, 1fr); gap: 24px; } }
-@media (max-width: 900px) { .profile-section { grid-template-columns: minmax(0, 1fr); gap: 22px; } }
-@media (max-width: 600px) { .profile-fields { grid-template-columns: minmax(0, 1fr); gap: 20px; }.profile-save-bar { align-items: stretch; flex-direction: column; gap: 12px; }.profile-save-bar > div { justify-content: flex-end; }.profile-clear { align-items: flex-start; flex-direction: column; gap: 16px; }.profile-account { gap: 12px; }.account-role { padding: 5px 7px; } }
+@media (max-width: 1050px) { .profile-account { flex-wrap: wrap; }.profile-completion { margin-left: 96px; }.profile-section { grid-template-columns: 220px minmax(0, 1fr); gap: 24px; } }
+@media (max-width: 900px) { .profile-section { grid-template-columns: minmax(0, 1fr); gap: 20px; }.profile-completion { min-width: 0; flex: 1; margin-left: 0; } }
+@media (max-width: 600px) { .profile-fields { grid-template-columns: minmax(0, 1fr); gap: 20px; }.profile-save-bar { align-items: stretch; flex-direction: column; gap: 12px; margin: 12px -12px -8px; padding: 12px; }.profile-save-bar > div { justify-content: flex-end; }.profile-clear { align-items: flex-start; flex-direction: column; gap: 16px; }.profile-account { gap: 14px; padding: 18px; }.account-name-row { align-items: flex-start; }.account-summary h2 { font-size: 18px; }.profile-completion { width: 100%; flex-basis: 100%; }.profile-section { margin-top: 12px; padding: 18px 14px; border-radius: 10px; } }
 </style>
